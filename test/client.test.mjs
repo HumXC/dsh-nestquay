@@ -8,7 +8,16 @@ import { resolveDshRoot } from '../scripts/dsh-root.mjs';
 
 const dshRoot = resolveDshRoot();
 const installed = createRequire(`${dshRoot}/package.json`);
-const { SlotCore } = await import(pathToFileURL(installed.resolve('@deepseek-ai/dsh-client-ui-slots')));
+// rc.5 publishes the slot runtime inside the Web shell. The source map holds the
+// exact self-contained ESM used by that shell, including the native election logic.
+const frontend = pathToFileURL(installed.resolve('@deepseek-ai/dsh-web-frontend/dist/index.html'));
+const html = await readFile(frontend, 'utf8');
+const entry = html.match(/<script\b[^>]*\bsrc="([^"]+\.js)"/);
+assert.ok(entry, 'Web shell entry script is required for the native SlotCore fixture');
+const map = JSON.parse(await readFile(new URL(entry[1] + '.map', frontend), 'utf8'));
+const slotSource = map.sourcesContent[map.sources.findIndex(path => path.endsWith('/ui-slots/lib/index.js'))];
+assert.ok(slotSource, 'Web shell source map must include the slot runtime');
+const { SlotCore } = await import('data:text/javascript;base64,' + Buffer.from(slotSource).toString('base64'));
 const project = createRequire(new URL('../package.json', import.meta.url));
 const ts = project('typescript');
 const source = await readFile(new URL('../src/client.tsx', import.meta.url), 'utf8');
@@ -21,8 +30,11 @@ for (const delayed of [false, true]) test(`native SlotCore activation, status/se
     const slot = (kind) => ({ kind, scope: 'root' });
     const declareShell = core.register({ name: 'root', children: {
         'sidebar.workspaces': slot('single'), 'sidebar.footer.action': slot('list'),
+        'settings.launcher': slot('single'), 'contextMenu.icon': slot('keyed'),
     } }, component);
-    const childName = 'sidebar.workspaces.session.menu.item';
+    const accountLauncher = () => null;
+    const removeAccount = core.register({ name: 'settings.launcher' }, accountLauncher);
+    const childName = 'sidebar.workspaces.session.row.action';
     const officialStore = () => ({});
     const officialInject = () => ({});
     const mountOfficial = () => core.register({ name: 'sidebar.workspaces', priority: 0, children: {
@@ -36,6 +48,8 @@ for (const delayed of [false, true]) test(`native SlotCore activation, status/se
     if (!delayed) removeAction = mountAction();
     const exports = {};
     const cleanups = [];
+    let mode = 'workspaces';
+    let revision = 0;
     const context = {
         exports,
         require(name) {
@@ -48,10 +62,12 @@ for (const delayed of [false, true]) test(`native SlotCore activation, status/se
         document: { createElement: () => ({ dataset: {}, remove() {} }), head: { append() {}, appendChild() {} } },
         window: { addEventListener() {}, removeEventListener() {} },
         setInterval: () => 1, clearInterval() {},
-        fetch: async () => ({ ok: true, json: async () => ({ revision: 0, mode: 'groups', selectedGroupId: 'default', groups: [{ id: 'default', name: '默认', icon: 'folder', workspaceIds: [] }] }) }),
+        fetch: async () => ({ ok: true, json: async () => ({ revision: revision++, mode, activeGroupId: 'default', groups: [{ id: 'default', name: '默认', icon: 'folder' }] }) }),
     };
-    vm.runInNewContext(ts.transpileModule(`${source}\nexport const inspectPure = { selectGroupRoots, selectGroupActivity, selectGroupCounts, filterSearchSources, membership, groupVisibility };`, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, context);
+    vm.runInNewContext(ts.transpileModule(`${source}
+export const inspectPure = { dispatch, selectGroupRoots, selectGroupActivity, selectGroupCounts, filterSearchSources, membership, groupVisibility };`, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText, context);
     const ctx = {
+        contextMenus: { register: () => () => {} },
         effect(callback) { const dispose = callback(); if (typeof dispose === 'function') cleanups.push(dispose); return dispose; },
         slots: {
             entries: (name) => core.entries(name),
@@ -62,12 +78,28 @@ for (const delayed of [false, true]) test(`native SlotCore activation, status/se
         },
     };
     exports.apply(ctx);
+    const launcher = () => core.entriesOfSlot('settings.launcher')[0];
+    assert.equal(launcher().component, accountLauncher, 'native account while metadata loads');
     if (delayed) {
         assert.equal(core.entriesOfSlot('sidebar.workspaces').length, 0);
         declareOfficial = mountOfficial();
         removeAction = mountAction();
     }
-    await Promise.resolve(); await Promise.resolve();
+    await new Promise(setImmediate);
+    assert.equal(launcher().component, accountLauncher);
+    const changeMode = async next => {
+        mode = next;
+        await exports.inspectPure.dispatch({ action: 'preferences', mode });
+    };
+    await changeMode('groups');
+    const gear = launcher();
+    assert.equal(gear.component.name, 'SettingsLauncher');
+    await changeMode('groups');
+    assert.equal(launcher(), gear);
+    await changeMode('workspaces');
+    assert.equal(launcher().component, accountLauncher);
+    await changeMode('groups');
+    assert.equal(launcher().component, gear.component);
     const winner = core.entriesOfSlot('sidebar.workspaces')[0];
     assert.notEqual(winner.component, component, 'native selection must actually shadow priority-0 official view');
     assert.equal(winner.store, officialStore);
@@ -142,5 +174,6 @@ for (const delayed of [false, true]) test(`native SlotCore activation, status/se
     assert.equal(core.entriesOfSlot('sidebar.workspaces')[0].component, component);
     assert.equal(core.spec(`nestquay.${childName}`), undefined);
     assert.equal(core.entriesOfSlot(childName)[0].component, externalAction);
-    removeAction(); declareOfficial(); declareShell();
+    assert.equal(core.entriesOfSlot('settings.launcher')[0].component, accountLauncher);
+    removeAccount(); removeAction(); declareOfficial(); declareShell();
 });

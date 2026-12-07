@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const ts = createRequire(new URL('../package.json', import.meta.url))('typescript');
 const source = await readFile(new URL('../src/client.tsx', import.meta.url), 'utf8');
 const parsed = ts.createSourceFile('client.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-const names = new Set(['groupIndicator', 'observeViewport', 'Icon', 'GroupDialogs', 'readGroupOrder', 'arrangeGroups', 'moveGroup', 'groupDropTarget']);
+const names = new Set(['groupIndicator', 'observeViewport', 'Icon', 'GroupDialogs', 'SettingsLauncher', 'workspaceGroupMenu', 'WorkspaceGroupMenuIcon', 'membership', 'readGroupOrder', 'arrangeGroups', 'moveGroup', 'groupDropTarget']);
 const functions = [];
 function visit(node) {
     if (ts.isFunctionDeclaration(node) && names.has(node.name?.text)) functions.push(node.getText(parsed));
@@ -23,7 +23,7 @@ function fixture() {
         exports: {},
         require: () => ({ jsx: element, jsxs: element, Fragment: 'Fragment' }),
         React: { createElement: element },
-        P: { IconFolderCloseRegular: 'Folder', Modal: 'Modal', Button: 'Button', Input: 'Input' },
+        P: { IconFolderCloseRegular: 'Folder', IconSettingsOutlineMedium: 'Gear', Tooltip: 'Tooltip', Modal: 'Modal', Button: 'Button', Input: 'Input' },
         builtinIcons: [['folder', '文件夹', 'IconFolderCloseRegular', '文件']], emoji: [],
         snapshot: null, editor: null, removal: null, listeners: new Set(), groupOrder: [], groupOrderKey: 'order',
         useData() {}, useState: value => [value, () => {}], useEffect() {},
@@ -36,6 +36,56 @@ function fixture() {
     vm.runInNewContext(compiled, context);
     return { context, observers };
 }
+
+test('wide sidebar and collapsed rail expose a single gear opening native settings directly', () => {
+    const { context } = fixture();
+    for (const wide of [true, false]) {
+        const calls = [];
+        const props = { wide, settingsOpen: false, openSettings: (...args) => calls.push(args), t: key => key === 'trigger' ? 'Settings' : undefined };
+        const tooltip = context.SettingsLauncher(props);
+        const button = tooltip.props.children;
+        assert.equal(tooltip.type, 'Tooltip');
+        assert.equal(button.type, 'button');
+        assert.equal(button.props.children.type, 'Gear');
+        assert.equal(button.props['aria-label'], 'Settings');
+        assert.equal(button.props['aria-haspopup'], 'dialog');
+        assert.equal(button.props['aria-expanded'], false);
+        assert.equal(button.props['aria-keyshortcuts'], undefined);
+        button.props.onClick({ type: 'click' });
+        assert.deepEqual(calls, [[]], 'use the default settings section without passing the click event');
+        const opened = context.SettingsLauncher({ ...props, settingsOpen: true, settingsShortcut: { keys: ['Ctrl', ','], aria: 'Control+,' } });
+        assert.equal(opened.props.disabled, true);
+        assert.deepEqual(opened.props.shortcutKeys, ['Ctrl', ',']);
+        assert.equal(opened.props.children.props['aria-expanded'], true);
+        assert.equal(opened.props.children.props['aria-keyshortcuts'], 'Control+,');
+    }
+});
+
+test('workspace menu uses clicked workspace and captured group, and only offers valid memberships', async () => {
+    const { context } = fixture();
+    const calls = [];
+    context.dispatch = async operation => { calls.push({ ...operation }); };
+    const target = { workspaceId: 'clicked' };
+    assert.equal(context.workspaceGroupMenu(target).length, 0);
+    context.snapshot = {
+        mode: 'groups', activeGroupId: 'current', workspaceGroups: { clicked: ['current'] },
+        groups: [{ id: 'current', name: 'Current', icon: 'folder' }, { id: 'other:group', name: 'Other', icon: '🦊' }],
+    };
+    const [add, remove] = context.workspaceGroupMenu(target);
+    assert.deepEqual(Array.from(add.children, item => [item.label, item.disabled]), [['Current', true], ['Other', false]]);
+    const other = add.children[1];
+    assert.equal(other.icon.key, 'nestquay.group');
+    assert.equal(context.WorkspaceGroupMenuIcon({ icon: other.icon }).props.children.props.value, '🦊');
+    assert.equal(context.workspaceGroupMenu({ workspaceId: 'outsider' }).length, 1);
+    context.snapshot = { ...context.snapshot, mode: 'workspaces', activeGroupId: 'other:group' };
+    assert.equal(context.workspaceGroupMenu(target).length, 1);
+    await other.run();
+    await remove.run();
+    assert.deepEqual(calls, [
+        { action: 'add', workspaceId: 'clicked', groupId: 'other:group' },
+        { action: 'remove', workspaceId: 'clicked', groupId: 'current' },
+    ]);
+});
 
 test('group badge follows wait, running, unread and idle transitions', () => {
     const { context } = fixture();

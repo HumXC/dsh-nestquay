@@ -41,7 +41,11 @@ const css = `
 .nq-glyph-base,.nq-running-sweep{display:flex;align-items:center;justify-content:center;width:16px;height:16px}.nq-running-sweep{position:absolute;inset:0;color:var(--dsw-alias-brand-primary);mask-image:linear-gradient(to right,transparent 30%,rgba(0,0,0,.4) 42%,#000 50%,rgba(0,0,0,.4) 58%,transparent 70%);-webkit-mask-image:linear-gradient(to right,transparent 30%,rgba(0,0,0,.4) 42%,#000 50%,rgba(0,0,0,.4) 58%,transparent 70%);mask-size:200% 100%;-webkit-mask-size:200% 100%;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;mask-position:200% 0;-webkit-mask-position:200% 0;animation:nq-color-sweep 3.2s ease-in-out infinite;animation-play-state:paused}.nq-glyph[data-in-viewport=true]>.nq-running-sweep{animation-play-state:running}.nq-group[aria-pressed=true][data-busy=true] .nq-glyph-base{opacity:.82}.nq-compact .nq-cell:not([data-selected=true]):not(:hover):not(:focus-within) .nq-running-sweep,.nq-viewport[data-document-hidden=true] .nq-running-sweep{animation-play-state:paused}
 .nq-group[data-wait=true],.nq-group[data-state=wait]{--nq-status:var(--dsw-alias-state-warn-primary)}.nq-group[data-state=done]{--nq-status:var(--dsw-alias-state-success-primary)}.nq-group[data-state=busy]{--nq-status:var(--dsw-alias-brand-primary)}.nq-group[data-state]:not([data-state=idle]) .nq-dot-pulse{background:var(--nq-status)}.nq-group[data-busy=true] .nq-dot-pulse{animation:nq-breathe 2.8s ease-in-out infinite}.nq-badge{position:absolute;right:2px;top:2px;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-state-success-primary);box-shadow:0 0 0 2px var(--dsw-specific-sidebar-fill);pointer-events:none;transition:opacity 200ms ease}.nq-group[data-wait=true] .nq-badge{background:var(--dsw-alias-state-warn-primary);border-radius:1px;transform:rotate(45deg)}.nq-compact .nq-cell:not([data-selected=true]):not(:hover):not(:focus-within) .nq-badge{opacity:0}.nq-cell[data-dragging=true]{opacity:.45}
 @font-face{font-family:NestquayEmoji;src:url("__NESTQUAY_EMOJI_FONT_URL__") format("woff2");font-display:swap}.nq-emoji,.nq-emoji-input input{font-family:NestquayEmoji,"Apple Color Emoji","Segoe UI Emoji",emoji;font-variant-emoji:emoji}.nq-form{display:grid;gap:16px;min-width:280px}.nq-form label,.nq-picker label{display:grid;gap:8px}.nq-preview{display:flex;align-items:center;gap:12px}.nq-picker-modal{width:min(720px,85vw)!important;max-width:720px!important}.nq-picker{display:grid;gap:12px;width:100%;min-width:280px}.nq-tabs{display:flex;gap:8px;flex-wrap:wrap}.nq-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;max-height:360px;min-height:180px;overflow:auto;padding:4px}.nq-choice{width:100%;height:46px;border:1px solid transparent;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-primary);cursor:pointer;border-radius:6px}.nq-choice:hover{background:var(--dsw-alias-bg-layer-2)}.nq-choice[aria-pressed=true]{border-color:var(--dsw-alias-brand-primary)}.nq-choice:focus-visible{outline:2px solid var(--dsw-alias-brand-primary)}.nq-group[aria-pressed=false] .nq-glyph-base{filter:grayscale(1);opacity:.6}.nq-menu-icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none}.nq-menu-icon svg{width:16px!important;height:16px!important}.nq-empty{color:var(--dsw-alias-label-secondary);font-size:13px;margin:8px}
-.hHd-Xa_footArea:has(.nq-footer){display:flex;flex-direction:row-reverse;align-items:center;gap:4px}.hHd-Xa_footerActions:has(.nq-footer){display:flex;flex:1;min-width:0}.hHd-Xa_footerActions:has(.nq-footer)>*{min-width:0}.hHd-Xa_footArea:has(.nq-footer) .hHd-Xa_settingsArea{width:auto;flex:0 0 auto;overflow:visible}.hHd-Xa_footArea:has(.nq-footer) .hHd-Xa_settingsArea button{min-width:34px;width:34px;height:34px;padding:0;gap:0;justify-content:center;background:transparent;border:0;border-radius:50%;box-shadow:none}.hHd-Xa_footArea:has(.nq-footer) .hHd-Xa_settingsArea [data-slot="settings.trigger"]>span{display:none}.hHd-Xa_footArea:has(.nq-footer) .hHd-Xa_settingsArea button svg{width:20px;height:20px;flex:0 0 20px}
+div:has(> div > [data-slot="sidebar.footer.action"] .nq-footer){flex-direction:row-reverse;align-items:center;gap:4px}
+div:has(> [data-slot="sidebar.footer.action"] .nq-footer){flex:1;min-width:0}
+div:has(> [data-slot="sidebar.footer.action"] .nq-footer) + div:has(> [data-slot="sidebar.settings"]){width:auto;flex:none}
+.nq-settings-button{width:36px;height:36px;border-radius:var(--dsw-radius-md);color:var(--dsw-alias-label-primary)}
+@media(hover:hover){.nq-settings-button:hover{background:var(--dsw-alias-interactive-bg-hover)}}
 @keyframes nq-color-sweep{0%{mask-position:200% 0;-webkit-mask-position:200% 0}72%,100%{mask-position:-100% 0;-webkit-mask-position:-100% 0}}@keyframes nq-breathe{0%,100%{opacity:.65}50%{opacity:1}}@media(prefers-reduced-motion:reduce){.nq-footer *,.nq-footer *:before,.nq-footer *:after{animation:none!important;transition:none!important}.nq-running-sweep{mask-image:none;-webkit-mask-image:none}}
 `;
 let snapshot: any = null;
@@ -276,6 +280,16 @@ function observeGlyphMotion(element: HTMLDivElement) {
         glyphs.forEach((glyph) => { delete glyph.dataset.inViewport; });
     };
 }
+function SettingsLauncher({ openSettings, settingsOpen, settingsShortcut, t }: any) {
+    const label = t('trigger');
+    return <P.Tooltip label={label} disabled={settingsOpen} shortcutKeys={settingsShortcut?.keys}>
+        <button type="button" className="nq-icon-button nq-settings-button" aria-label={label}
+            aria-haspopup="dialog" aria-expanded={settingsOpen} aria-keyshortcuts={settingsShortcut?.aria}
+            onClick={() => openSettings()}>
+            <P.IconSettingsOutlineMedium size={20} />
+        </button>
+    </P.Tooltip>;
+}
 function Footer(props: any) {
     const data = useData();
     if (!data || data.mode !== 'groups' || !props.wide) return null;
@@ -504,15 +518,34 @@ function GroupFooter({ data, ...props }: any) {
             </button></P.Tooltip></div>;
     })}</div></div><P.Tooltip label="新建组"><button type="button" className="nq-icon-button" aria-label="新建组" onClick={() => showEditor()}><P.IconPlusOutlineRegular size={18} /></button></P.Tooltip></div>;
 }
+function WorkspaceGroupMenuIcon({ icon }: any) {
+    return <span className="nq-menu-icon"><Icon value={icon.glyph} size={16} /></span>;
+}
+function workspaceGroupMenu({ workspaceId }: { workspaceId: string }) {
+    const data = snapshot;
+    if (!data || !workspaceId) return [];
+    const memberOf = membership(data, workspaceId);
+    const { activeGroupId } = data;
+    const add = {
+        id: 'add', label: '添加到组',
+        children: data.groups.map((group: any) => ({
+            id: group.id, label: group.name, icon: { key: 'nestquay.group', glyph: group.icon },
+            disabled: memberOf.includes(group.id),
+            run: () => dispatch({ action: 'add', groupId: group.id, workspaceId }),
+        })),
+    };
+    if (data.mode !== 'groups' || !memberOf.includes(activeGroupId)) return [add];
+    return [add, {
+        id: 'remove', label: '从当前组移除',
+        run: () => dispatch({ action: 'remove', groupId: activeGroupId, workspaceId }),
+    }];
+}
 function Root(props: any) {
     const data = useData();
     const workspaces = props.useWorkspaces((s: any) => s.items);
     const bridge = useMemo(() => {
         const { workspaceVisible, sessionVisible, showUngrouped } = groupVisibility(data, workspaces);
-        return { Heading, workspaceVisible, sessionVisible, searchSources: (list: any, remote: any) => filterSearchSources(list, remote, sessionVisible), showUngrouped,
-            workspaceMenu: (workspaceId: string) => !data || !workspaceId ? [] : [{ id: 'nestquay-add', label: '添加到组', submenu: data.groups.map((g: any) => ({ id: `nestquay-add:${g.id}`, label: g.name, icon: <span className="nq-menu-icon"><Icon value={g.icon} size={16} /></span>, disabled: membership(data, workspaceId).includes(g.id) })) }, ...(data.mode === 'groups' ? [{ id: `nestquay-remove:${data.activeGroupId}`, label: '从当前组移除' }] : [])],
-            selectWorkspaceMenu: (id: string, workspaceId: string) => { if (!id.startsWith('nestquay-')) return false; const [action, groupId] = id.split(':'); if (groupId) fire({ action: action === 'nestquay-add' ? 'add' : 'remove', groupId, workspaceId }); return true; },
-        };
+        return { Heading, workspaceVisible, sessionVisible, searchSources: (list: any, remote: any) => filterSearchSources(list, remote, sessionVisible), showUngrouped };
     }, [data, workspaces]);
     const renderSlot = useCallback((key: string, owner: any, options: any) => props.renderSlot(`nestquay.${key}`, owner, options), [props.renderSlot]);
     const createWorkspace = useCallback((input: any) => createWorkspaceInGroup(props.createWorkspace, data, input), [props.createWorkspace, data]);
@@ -534,8 +567,14 @@ function mirrorSlotEntries(slots: any, key: string): () => void {
     const unsubscribe = slots.subscribe(key, sync);
     return () => { unsubscribe(); mirrored.forEach((dispose) => dispose()); mirrored.clear(); };
 }
-export const inject = ['slots', 'locale', 'uiWorkspace'];
+export const inject = ['slots', 'locale', 'uiWorkspace', 'contextMenus'];
 export function apply(ctx: any) {
+    ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({ name: 'contextMenu.icon', key: 'nestquay.group' }, WorkspaceGroupMenuIcon));
+    ctx.effect(() => ctx.contextMenus.register({
+        id: 'nestquay.groups', target: 'workspace', order: 200,
+        observe: () => [{ getSnapshot: () => snapshot, subscribe: subscribeView }],
+        resolve: workspaceGroupMenu,
+    }));
     ctx.effect(() => { const style = document.createElement('style'); style.dataset.plugin = 'dsh-nestquay'; style.textContent = css; document.head.appendChild(style); return () => style.remove(); });
     ctx.effect(() => { let stopped = false; const reload = () => { if (!stopped) fire({ action: 'list' }); }; reload(); window.addEventListener('focus', reload); const timer = setInterval(reload, 15000); const reorder = (event: StorageEvent) => { if (event.key === groupOrderKey || event.key === null) { groupOrder = readGroupOrder(); emit(); } }; window.addEventListener('storage', reorder); return () => { stopped = true; clearInterval(timer); window.removeEventListener('focus', reload); window.removeEventListener('storage', reorder); }; });
     ctx.slots.inject('sidebar.workspaces', () => {
@@ -555,4 +594,18 @@ export function apply(ctx: any) {
         return () => { stopWatching(); disposers.reverse().forEach((dispose) => dispose()); release?.(); };
     });
     ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({ name: 'sidebar.footer.action', id: 'nestquay.groups', order: 900 }, Footer));
+    ctx.slots.inject('settings.launcher', () => {
+        let removeGear: (() => void) | undefined;
+        const sync = () => {
+            if (snapshot?.mode === 'groups') {
+                removeGear ??= ctx.slots.register({ name: 'settings.launcher', priority: -100, locale: 'settings' }, SettingsLauncher);
+            } else if (removeGear) {
+                removeGear();
+                removeGear = undefined;
+            }
+        };
+        sync();
+        const unsubscribe = subscribeView(sync);
+        return () => { unsubscribe(); removeGear?.(); };
+    });
 }

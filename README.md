@@ -14,7 +14,7 @@ The screenshot uses fictional workspaces and sessions and shows only the sidebar
 
 ## Installation
 
-Compatible with DSH **0.2.0-rc.2**.
+Compatible with DSH **0.2.2-rc.5**.
 
 Use the DSH CLI to install the GitHub Release package into your `web` profile:
 
@@ -32,6 +32,8 @@ For a custom profile, replace `web` with its name. Restart DSH after installatio
 4. Click a group icon at the bottom to see its workspaces.
 
 The initial default group is empty. New workspaces created in the group view automatically join the group that was active when creation began. Add existing workspaces through the **Add to group (添加到组)** menu. A workspace can belong to multiple groups. Workspaces without a group remain available in the standard workspace view.
+
+Choose **View options → Group by → Workspace Tree** to nest workspaces under the nearest ancestor in the current group. A workspace with no ancestor in the group appears at the top level. In group view, the gear opens DSH settings directly. Switching back to workspace view restores the native account menu.
 
 ## Managing groups
 

@@ -24,11 +24,15 @@ try {
     browser('wait', '--fn', 'document.querySelector(".nq-footer") !== null');
     evaluate(`document.querySelectorAll('.nq-group').forEach(button => { if (button.getAttribute('aria-label').startsWith(${JSON.stringify(defaultGroup.name + ' · ')})) button.click(); }); JSON.stringify(true)`);
     browser('wait', '--fn', 'document.querySelector(".nq-heading span")?.textContent === ' + JSON.stringify(defaultGroup.name));
-    const footer = evaluate(`JSON.stringify((() => { const button = document.querySelector('.hHd-Xa_settingsArea button'); const icon = button.querySelector('svg'); const label = button.querySelector('[data-slot="settings.trigger"]>span'); const rect = icon.getBoundingClientRect(); return { iconWidth: rect.width, iconHeight: rect.height, labelDisplay: getComputedStyle(label).display, accessibleName: button.getAttribute('aria-label'), rows: document.querySelectorAll('.nq-root [role="treeitem"]').length }; })())`);
+    const footer = evaluate(`JSON.stringify((() => { const button = document.querySelector(".nq-settings-button"); const rect = button.querySelector("svg").getBoundingClientRect(); return { iconWidth: rect.width, iconHeight: rect.height, text: button.textContent.trim(), accessibleName: button.getAttribute("aria-label"), rows: document.querySelectorAll('.nq-root [role="treeitem"]').length }; })())`);
     assert.equal(footer.iconWidth, 20);
     assert.equal(footer.iconHeight, 20);
-    assert.equal(footer.labelDisplay, 'none');
+    assert.equal(footer.text, '');
     assert.ok(footer.accessibleName);
+    browser('click', '.nq-settings-button');
+    browser('wait', '--fn', 'document.querySelector(".nq-settings-button")?.getAttribute("aria-expanded") === "true" && !!document.querySelector("[role=dialog]")');
+    browser('press', 'Escape');
+    browser('wait', '--fn', 'document.querySelector(".nq-settings-button")?.getAttribute("aria-expanded") === "false"');
     const defaultHasMembers = Object.values(original.workspaceGroups).some(ids => ids.includes(original.defaultGroupId));
     if (!defaultHasMembers) assert.equal(footer.rows, 0, 'unassigned workspaces must not appear in default group');
     browser('find', 'role', 'button', 'click', '--name', '新建组');

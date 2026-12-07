@@ -68,6 +68,7 @@ async function fixture(t, root) {
         // Native Connection.requestRejection owns Host/Origin fencing. Only its
         // browser-session oracle is faked, avoiding writes to real credentials.
         isAuthenticated: (request) => request.headers.cookie === 'nestquay-test=admitted',
+        authenticateApi: () => undefined,
     };
     let cleaned = false;
     async function cleanup() {

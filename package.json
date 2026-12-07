@@ -1,6 +1,6 @@
 {
     "name": "dsh-nestquay",
-    "version": "0.1.15",
+    "version": "0.1.16",
     "type": "module",
     "description": "Workspace groups for the official DSH sidebar, preserving session and workspace services.",
     "license": "MIT",
@@ -10,13 +10,13 @@
     "dependencies": { "zod": "^4.4.3" },
     "devDependencies": { "typescript": "^5.9.3" },
     "engines": { "node": ">=22.15.0" },
-    "peerDependencies": { "@deepseek-ai/dsh": "0.2.0-rc.2" },
+    "peerDependencies": { "@deepseek-ai/dsh": "0.2.2-rc.5" },
     "dsh": {
         "bundle": { "patch": "./cordis.patch.yml" },
         "client": {
             "platform": "web",
             "immediately": true,
-            "inject": ["@deepseek-ai/dsh-client-ui-workspace", "@deepseek-ai/dsh-client-ui-sidebar", "@deepseek-ai/dsh-client-ui-renderer", "@deepseek-ai/dsh-client-locale"],
+            "inject": ["@deepseek-ai/dsh-client-ui-workspace", "@deepseek-ai/dsh-client-ui-sidebar", "@deepseek-ai/dsh-client-ui-renderer", "@deepseek-ai/dsh-client-ui-context-menu", "@deepseek-ai/dsh-client-locale"],
             "external": ["@deepseek-ai/dsh-client-store", "@deepseek-ai/dsh-client-ui-primitives", "@deepseek-ai/cordis"]
         }
     }

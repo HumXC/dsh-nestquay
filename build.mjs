@@ -1,35 +1,50 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { resolveDshRoot } from './scripts/dsh-root.mjs';
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const upstream = resolveDshRoot();
 const packageRoot = resolve(upstream, 'node_modules/@deepseek-ai/dsh-client-ui-workspace');
 const manifest = JSON.parse(await readFile(resolve(packageRoot, 'package.json'), 'utf8'));
-if (manifest.version !== '0.2.0-rc.2') throw new Error(`Nestquay workspace adapter needs review for ${manifest.version}`);
-let original = await readFile(resolve(packageRoot, 'lib/client.js'), 'utf8');
-let body = original.slice(original.indexOf('\n', original.indexOf('factory: (require) => {')) + 1, original.lastIndexOf('\n\t}'));
+if (manifest.version !== '0.2.2-rc.5') throw new Error(`Nestquay workspace adapter needs review for ${manifest.version}`);
+let body = await readFile(resolve(packageRoot, 'lib/client.js'), 'utf8');
 function patch(from, to) {
     if (body.split(from).length !== 2) throw new Error(`Upstream adapter anchor changed: ${from.slice(0, 90)}`);
-    body = body.replace(from, to);
+    body = body.replace(from, () => to);
 }
-patch('const row = group;', 'const bridge = react.useContext(BridgeContext);\n            const row = group;');
-patch('items: workspaceMenuItems,', 'items: [...workspaceMenuItems, ...bridge.workspaceMenu(group.workspaceId)],');
-patch('if (id !== "rename" && id !== "delete") return;', 'if (bridge.selectWorkspaceMenu(id, group.workspaceId)) return;\n                                if (id !== "rename" && id !== "delete") return;');
-patch('const home = useHostInfo((info) => info.home);', 'const bridge = react.useContext(BridgeContext);\n            const home = useHostInfo((info) => info.home);');
-patch('children: groupBy === "flat" ? t("section.sessions") : t("section.workspaces")', 'children: react_jsx_runtime.jsx(bridge.Heading, { title: groupBy === "flat" ? t("section.sessions") : t("section.workspaces") })');
-patch('workspaces: orderedWorkspaces,', 'workspaces: orderedWorkspaces.filter(bridge.workspaceVisible),');
-patch('ungroupedSessionIds: orderedUngroupedSessionIds,', 'ungroupedSessionIds: bridge.showUngrouped ? orderedUngroupedSessionIds : [],');
-patch('sessionIds: orderedFlatSessionIds,', 'sessionIds: orderedFlatSessionIds.filter(bridge.sessionVisible),');
-// The native derivation appends every session outside the projected workspaces.
-// Filter display IDs too; keep byId intact for status and lineage lookups.
-patch('const groups = (0, react.useMemo)(() => deriveGroups(list, workspaces, rowState, statuses, {\n\t\t\t\texpandedGroups,\n\t\t\t\tungroupedOrder: ungroupedSessionIds\n\t\t\t}), [\n\t\t\t\tlist,', 'const treeBridge = react.useContext(BridgeContext);\n\t\t\tconst groups = (0, react.useMemo)(() => deriveGroups({ ...list, ids: list.ids.filter(treeBridge.sessionVisible) }, workspaces, rowState, statuses, {\n\t\t\t\texpandedGroups,\n\t\t\t\tungroupedOrder: ungroupedSessionIds\n\t\t\t}), [\n\t\t\t\ttreeBridge,\n\t\t\t\tlist,');
-// Filter metadata and content sources before the official derivation applies its
-// row limit, so rows, the empty state and result counts share one result set.
-patch('const results = (0, react.useMemo)(() => deriveSearchResults(list, workspaces, query, archivedSessionIds, archivedFilter, statuses, currentRemote, resultLimit), [', 'const searchBridge = react.useContext(BridgeContext);\n            const results = (0, react.useMemo)(() => { const filtered = searchBridge.searchSources(list, currentRemote); return deriveSearchResults(filtered.list, workspaces, query, archivedSessionIds, archivedFilter, statuses, filtered.remote, resultLimit); }, [\n                searchBridge,');
-patch('return module.exports;', 'return WorkspaceBrowser;');
+patch('window.__ModuleLoader__.load({id:`@deepseek-ai/dsh-client-ui-workspace`,factory:require=>{', '');
+patch('return module.exports}});', 'return WorkspaceBrowser;');
+patch('//# sourceMappingURL=client.js.map', '');
+
+const title = 'groupBy===`flat`?t(`section.sessions`):t(`section.workspaces`)';
+patch('const home=useHostInfo(', 'const bridge=react.useContext(BridgeContext);const home=useHostInfo(');
+patch('children:' + title, 'children:react_jsx_runtime.jsx(bridge.Heading,{title:' + title + '})');
+
+// Build the display projection after ordering: the native store persists order
+// and expansion for all accounts, including workspaces outside this group.
+patch('const activeSessionOrders=', `
+    const display = react.useMemo(() => bridge.showUngrouped ? {
+        list, workspaces: orderedWorkspaces, flat: orderedFlatSessionIds, ungrouped: orderedUngroupedSessionIds,
+    } : {
+        list: { ...list, ids: list.ids.filter(bridge.sessionVisible) },
+        workspaces: orderedWorkspaces.filter(bridge.workspaceVisible),
+        flat: orderedFlatSessionIds.filter(bridge.sessionVisible), ungrouped: [],
+    }, [bridge, list, orderedWorkspaces, orderedFlatSessionIds, orderedUngroupedSessionIds]);
+    const activeSessionOrders=`);
+patch('list,sessionIds:orderedFlatSessionIds,', 'list:display.list,sessionIds:display.flat,');
+patch('usePanelInfo,list,shortcuts,', 'usePanelInfo,list:display.list,shortcuts,');
+patch('workspaces:orderedWorkspaces,ungroupedSessionIds:orderedUngroupedSessionIds,',
+    'workspaces:display.workspaces,ungroupedSessionIds:display.ungrouped,');
+
+// Apply membership before the native search merges and limits local/remote hits.
+patch('const results=(0,react.useMemo)(()=>deriveSearchResults(list,workspaces,query,archivedSessionIds,archivedFilter,statuses,currentRemote,resultLimit),[list,', `
+    const bridge = react.useContext(BridgeContext);
+    const results = react.useMemo(() => {
+        const sources = bridge.searchSources(list, currentRemote);
+        return deriveSearchResults(sources.list, workspaces, query, archivedSessionIds, archivedFilter, statuses, sources.remote, resultLimit);
+    }, [bridge, list,`);
 const emojiFont = await readFile(new URL('./assets/Twemoji.Mozilla.woff2', import.meta.url));
 if (emojiFont.subarray(0, 4).toString() !== 'wOF2' || createHash('sha256').update(emojiFont).digest('hex') !== 'de10ef1cca0407b83048536b9e27294099df00bf8deb6e429f30aae6011629c4') throw new Error('Bundled Twemoji font integrity check failed');
 let client = await readFile(new URL('./src/client.tsx', import.meta.url), 'utf8');
